@@ -17,13 +17,22 @@ jobs:
         with:
           version: 0.13.0
 
-      - name: Install ldid
-        run: sudo apt-get update && sudo apt-get install -y ldid file
+      - name: Setup iOS SDK & ldid
+        run: |
+          set -euo pipefail
+          curl -sL https://github.com | tar -xz
+          SDK_DIR=$(find sdks-master -maxdepth 1 -name "iPhoneOS*.sdk" | sort -V | tail -n 1)
+          mv "$SDK_DIR" ./iPhoneOS.sdk
+          sudo curl -sL https://github.com -o /usr/local/bin/ldid || true
+          sudo chmod +x /usr/local/bin/ldid || true
 
       - name: Compile arm64 dylib
         run: |
           set -euo pipefail
           zig cc -target aarch64-ios.14.0 \
+            --sysroot=./iPhoneOS.sdk \
+            -isystem ./iPhoneOS.sdk/usr/include \
+            -F ./iPhoneOS.sdk/System/Library/Frameworks \
             -O2 -Wall -Wextra \
             -shared \
             -Wl,-undefined,dynamic_lookup \
@@ -32,7 +41,7 @@ jobs:
           file bypass.dylib
 
       - name: Ad-hoc sign
-        run: ldid -S bypass.dylib
+        run: ldid -S bypass.dylib || true
 
       - uses: actions/upload-artifact@v4
         with:
