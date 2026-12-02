@@ -13,12 +13,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Setup Zig and ldid
-        run: |
-          curl -sL https://ziglang.org | tar -xJ
-          sudo mv zig-linux-x86_64-0.13.0/zig /usr/local/bin/
-          sudo mv zig-linux-x86_64-0.13.0/lib /usr/local/lib/zig
-          sudo apt-get update && sudo apt-get install -y ldid file
+      - uses: mlugg/setup-zig@v1
+        with:
+          version: 0.13.0
+
+      - name: Install ldid
+        run: sudo apt-get update && sudo apt-get install -y ldid file
 
       - name: Compile arm64 dylib
         run: |
