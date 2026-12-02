@@ -20,10 +20,10 @@ jobs:
       - name: Setup iOS SDK & ldid
         run: |
           set -euo pipefail
-          curl -sL https://github.com | tar -xz
-          SDK_DIR=$(find sdks-master -maxdepth 1 -name "iPhoneOS*.sdk" | sort -V | tail -n 1)
+          git clone --depth 1 https://github.com
+          SDK_DIR=$(find sdks -maxdepth 1 -name "iPhoneOS*.sdk" | sort -V | tail -n 1)
           mv "$SDK_DIR" ./iPhoneOS.sdk
-          sudo curl -sL https://github.com -o /usr/local/bin/ldid || true
+          sudo curl -fsSL https://github.com -o /usr/local/bin/ldid || true
           sudo chmod +x /usr/local/bin/ldid || true
 
       - name: Compile arm64 dylib
