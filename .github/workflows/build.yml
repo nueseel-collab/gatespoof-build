@@ -9,26 +9,30 @@ on:
 
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: Setup Zig and ldid
+        run: |
+          curl -sL https://ziglang.org | tar -xJ
+          sudo mv zig-linux-x86_64-0.13.0/zig /usr/local/bin/
+          sudo mv zig-linux-x86_64-0.13.0/lib /usr/local/lib/zig
+          sudo apt-get update && sudo apt-get install -y ldid file
 
       - name: Compile arm64 dylib
         run: |
           set -euo pipefail
-          xcrun --sdk iphoneos clang \
-            -arch arm64 \
-            -miphoneos-version-min=14.0 \
+          zig cc -target aarch64-ios.14.0 \
             -O2 -Wall -Wextra \
-            -dynamiclib \
+            -shared \
             -Wl,-undefined,dynamic_lookup \
             -Wl,-install_name,@executable_path/Frameworks/bypass.dylib \
             -o bypass.dylib GateSpoof.c
           file bypass.dylib
-          xcrun --sdk iphoneos otool -hv bypass.dylib
 
       - name: Ad-hoc sign
-        run: codesign --force --sign - bypass.dylib || true
+        run: ldid -S bypass.dylib
 
       - uses: actions/upload-artifact@v4
         with:
